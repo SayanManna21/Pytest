@@ -1,0 +1,86 @@
+name: Playwright Tests - Security & Compliance
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install bandit safety pylint flake8
+
+      - name: Run Bandit security check
+        run: bandit -r Playwright/ -f json -o bandit-report.json || true
+
+      - name: Run Safety vulnerability check
+        run: safety check --json || true
+
+      - name: Run Pylint code quality check
+        run: pylint Playwright/ --exit-zero --output-format=json > pylint-report.json || true
+
+      - name: Run Flake8 style check
+        run: flake8 Playwright/ --format=json > flake8-report.json || true
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: security-reports
+          path: |
+            bandit-report.json
+            flake8-report.json
+            pylint-report.json
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt pytest-cov coverage
+
+      - name: Install Playwright browsers
+        run: playwright install
+
+      - name: Run tests with coverage
+        run: |
+          pytest Playwright/tests/ \
+            --headless \
+            --cov=Playwright \
+            --cov-report=html:htmlcov \
+            --cov-report=json:coverage.json \
+            --cov-report=term-missing
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage.json
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: false
+
+      - name: Upload HTML coverage report
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage-report
+          path: htmlcov/

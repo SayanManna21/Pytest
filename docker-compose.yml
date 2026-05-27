@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: playwright-tests
+    volumes:
+      - ./Reports:/app/Reports
+      - ./Playwright:/app/Playwright
+    environment:
+      - BROWSER=chrome
+      - HEADLESS=true
+      - LOG_LEVEL=INFO
+    command: >
+      pytest Playwright/tests/
+      --browser_name chrome
+      --headless
+      --html=Reports/report.html
+      --self-contained-html
+      -v
+
+  tests-firefox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: playwright-tests-firefox
+    volumes:
+      - ./Reports:/app/Reports
+    environment:
+      - BROWSER=firefox
+      - HEADLESS=true
+    command: >
+      pytest Playwright/tests/
+      --browser_name firefox
+      --headless
+      --html=Reports/report-firefox.html
+      -v
+
+  tests-webkit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: playwright-tests-webkit
+    volumes:
+      - ./Reports:/app/Reports
+    environment:
+      - BROWSER=webkit
+      - HEADLESS=true
+    command: >
+      pytest Playwright/tests/
+      --browser_name webkit
+      --headless
+      --html=Reports/report-webkit.html
+      -v
